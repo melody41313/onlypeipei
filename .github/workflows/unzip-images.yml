@@ -1,0 +1,45 @@
+name: Unzip uploaded images
+
+on:
+  push:
+    paths:
+      - '.github/workflows/unzip-images.yml'
+      - 'deploy-zips/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip image packs
+        run: |
+          set -e
+          mkdir -p map/assets/places shopping/assets
+          for z in deploy-zips/places-*.zip; do
+            [ -e "$z" ] || continue
+            echo "Unzipping $z -> map/assets/places/"
+            unzip -o "$z" -d map/assets/places/
+          done
+          for z in deploy-zips/shopping-*.zip; do
+            [ -e "$z" ] || continue
+            echo "Unzipping $z -> shopping/assets/"
+            unzip -o "$z" -d shopping/assets/
+          done
+          ls map/assets/places | wc -l
+          ls shopping/assets | wc -l
+      - name: Commit extracted images
+        run: |
+          git config user.name "melody41313"
+          git config user.email "104187980+melody41313@users.noreply.github.com"
+          git add map/assets/places shopping/assets
+          git status --short | head -20
+          if git diff --cached --quiet; then
+            echo "No new images to commit"
+          else
+            git commit -m "Unzip uploaded image packs"
+            git push
+          fi
